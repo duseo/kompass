@@ -1,0 +1,27 @@
+# Binaries
+/bin/
+/kompass
+*.exe
+*.out
+
+# Test & coverage artifacts
+*.test
+coverage.out
+coverage.html
+
+# Go workspace
+go.work
+go.work.sum
+
+# Local env & editor
+.env
+.env.local
+.DS_Store
+.idea/
+.vscode/
+
+# Terraform state (should never be committed)
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
