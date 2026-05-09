@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kompass — Service Catalog</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0; padding: 2rem; background: #0f1117; color: #e6e8eb;
+    }
+    header { margin-bottom: 1.5rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+    .subtitle { color: #8b93a7; font-size: .85rem; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+    th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid #232838; font-size: .9rem; }
+    th { color: #8b93a7; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .04em; }
+    tr:hover td { background: #161a24; }
+    .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+    .badge.up { background: #10331f; color: #46d67f; }
+    .badge.down { background: #3a1720; color: #f2607a; }
+    .badge.unknown { background: #2a2f3d; color: #9aa3b8; }
+    .deps { color: #9aa3b8; }
+    .latency { font-variant-numeric: tabular-nums; }
+    .impact { background: #1a1420; border: 1px solid #3a1720; border-radius: 8px; padding: 1rem 1.25rem; }
+    .impact h2 { margin: 0 0 .5rem; font-size: 1rem; color: #f2607a; }
+    .impact ul { margin: .25rem 0 0; padding-left: 1.25rem; }
+    .empty { color: #8b93a7; font-style: italic; }
+    footer { margin-top: 2rem; color: #5b6072; font-size: .75rem; }
+    code { background: #161a24; padding: .1rem .35rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kompass</h1>
+    <div class="subtitle">Lightweight service catalog &amp; dependency discovery</div>
+  </header>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Service</th>
+        <th>Owner</th>
+        <th>Version</th>
+        <th>Status</th>
+        <th>Latency</th>
+        <th>Dependencies</th>
+        <th>Last checked</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{- if .Services}}
+      {{- range .Services}}
+      <tr>
+        <td><strong>{{.Name}}</strong></td>
+        <td>{{.Owner}}</td>
+        <td>{{.Version}}</td>
+        <td><span class="badge {{.StatusClass}}">{{.Status}}</span></td>
+        <td class="latency">{{if .LatencyMS}}{{.LatencyMS}} ms{{else}}—{{end}}</td>
+        <td class="deps">{{if .Dependencies}}{{join .Dependencies}}{{else}}—{{end}}</td>
+        <td class="deps">{{ago .CheckedAt}}</td>
+      </tr>
+      {{- end}}
+      {{- else}}
+      <tr><td colspan="7" class="empty">No services discovered yet. Add endpoints to your config and refresh.</td></tr>
+      {{- end}}
+    </tbody>
+  </table>
+
+  <div class="impact">
+    <h2>Downstream impact</h2>
+    {{- if .Impacted}}
+    {{- range .Impacted}}
+    <div>
+      <strong>{{.Service}}</strong> is <span class="badge down">DOWN</span> — impacting:
+      <ul>
+        {{- range .Affected}}
+        <li>{{.}}</li>
+        {{- end}}
+      </ul>
+    </div>
+    {{- end}}
+    {{- else}}
+    <div class="empty">All services healthy. No downstream impact.</div>
+    {{- end}}
+  </div>
+
+  <footer>
+    Generated {{.Generated}} · API: <code>/services</code> <code>/services/{id}</code> <code>/graph</code> <code>/health</code>
+  </footer>
+</body>
+</html>
