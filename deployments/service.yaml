@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kompass
+  namespace: kompass
+  labels:
+    app.kubernetes.io/name: kompass
+spec:
+  selector:
+    app.kubernetes.io/name: kompass
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  type: ClusterIP

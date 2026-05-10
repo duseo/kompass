@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kompass
+  namespace: kompass
+  labels:
+    app.kubernetes.io/name: kompass
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kompass
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kompass
+    spec:
+      # Bind to a GCP service account via Workload Identity for Spanner access.
+      serviceAccountName: kompass
+      containers:
+        - name: kompass
+          image: ghcr.io/uutingram/kompass:latest
+          args: ["-config", "/etc/kompass/config.yaml"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kompass
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: kompass-config
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kompass
+  namespace: kompass
+  # Map to a Google service account with roles/spanner.databaseUser:
+  # annotations:
+  #   iam.gke.io/gcp-service-account: kompass-runtime@my-gcp-project.iam.gserviceaccount.com
