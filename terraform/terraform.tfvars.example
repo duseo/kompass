@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and adjust for your environment.
+project_id     = "my-gcp-project"
+region         = "europe-west1"
+spanner_config = "regional-europe-west1"
+
+# Smallest production footprint. Set higher for real workloads.
+processing_units = 100
+
+# Set to false in throwaway/dev projects to allow `terraform destroy`.
+deletion_protection = true
