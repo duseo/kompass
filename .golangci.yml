@@ -1,0 +1,26 @@
+# golangci-lint configuration. A focused, readable set of linters rather than
+# everything-on; each catches a real class of bug or style drift.
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - errcheck      # unchecked errors
+    - govet         # suspicious constructs
+    - ineffassign   # ineffectual assignments
+    - staticcheck   # broad correctness/style analysis
+    - unused        # unused code
+    - gofmt         # formatting
+    - goimports     # import grouping
+    - misspell      # common misspellings
+    - unconvert     # redundant type conversions
+    - revive        # golint-style rules
+
+issues:
+  exclude-rules:
+    # Table-driven tests and fixtures are noisier; relax a couple of checks.
+    - path: _test\.go
+      linters:
+        - errcheck
+  max-issues-per-linter: 0
+  max-same-issues: 0
