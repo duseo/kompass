@@ -63,26 +63,45 @@ Kompass can compute the downstream services impacted by graph traversal.
 ## Quickstart (local)
 
 Kompass runs against the **Cloud Spanner Emulator**, so no Google Cloud account is
-needed for local development.
+needed for local development. The fastest path is Docker Compose, which starts
+the emulator, initializes the schema, runs Kompass, and spins up three example
+services forming a real dependency topology:
 
 ```bash
-# 1. Start the emulator (Docker)
-docker run -d -p 9010:9010 -p 9020:9020 gcr.io/cloud-spanner-emulator/emulator
-
-# 2. Point Kompass at it
-export SPANNER_EMULATOR_HOST=localhost:9010
-
-# 3. Create the instance/database/schema, then run
-go run ./cmd/kompass -init      # idempotent schema setup
-go run ./cmd/kompass             # start the server
-
-# 4. Open the dashboard
+docker compose up --build
 open http://localhost:8080
 ```
 
-> Full `docker compose up` orchestration (Kompass + emulator + init) and cloud
-> deployment via Terraform/Kubernetes are tracked in the roadmap and added on top
-> of this core application.
+Or run it by hand against just the emulator:
+
+```bash
+docker run -d -p 9010:9010 -p 9020:9020 gcr.io/cloud-spanner-emulator/emulator
+export SPANNER_EMULATOR_HOST=localhost:9010
+go run ./cmd/kompass -init   # idempotent schema setup
+go run ./cmd/kompass          # start the server
+```
+
+See [docs/quickstart.md](docs/quickstart.md) for the full walkthrough.
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) — components and data flow
+- [docs/design.md](docs/design.md) — why the design is the way it is
+- [docs/quickstart.md](docs/quickstart.md) — running locally
+- [docs/terraform.md](docs/terraform.md) — deploying to GCP
+- [docs/roadmap.md](docs/roadmap.md) — what's intentionally out of scope
+- [docs/adr/](docs/adr/) — architecture decision records
+
+## Deployment
+
+- **Docker**: multi-stage `Dockerfile` and `docker-compose.yml` for the full
+  local stack.
+- **Terraform**: `terraform/` provisions the Spanner instance, database (with
+  schema), runtime service account and IAM. See [docs/terraform.md](docs/terraform.md).
+- **Kubernetes**: `deployments/` contains namespace, config, deployment and
+  service manifests (`kubectl apply -k deployments/`).
+- **CI**: `.github/workflows/ci.yml` builds, tests (with the Spanner emulator)
+  and lints on every push and PR.
 
 ## Development
 
