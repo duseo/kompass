@@ -1,0 +1,79 @@
+# Full local environment: Cloud Spanner emulator, schema initialization,
+# Kompass, and three example services forming a small dependency topology.
+#
+#   docker compose up --build
+#   open http://localhost:8080
+#
+# Topology: orders -> inventory, orders -> payments, checkout -> payments.
+services:
+  spanner-emulator:
+    image: gcr.io/cloud-spanner-emulator/emulator:latest
+    ports:
+      - "9010:9010" # gRPC
+      - "9020:9020" # REST
+
+  # One-shot: create the Spanner instance, database and schema. Retries until
+  # the emulator is accepting connections, then exits successfully.
+  init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kompass:latest
+    command: ["-init", "-config", "/etc/kompass/config.yaml"]
+    environment:
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
+    volumes:
+      - ./docker/config.yaml:/etc/kompass/config.yaml:ro
+    depends_on:
+      - spanner-emulator
+    restart: on-failure
+
+  kompass:
+    image: kompass:latest
+    command: ["-config", "/etc/kompass/config.yaml"]
+    environment:
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
+    volumes:
+      - ./docker/config.yaml:/etc/kompass/config.yaml:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      orders:
+        condition: service_started
+      inventory:
+        condition: service_started
+      payments:
+        condition: service_started
+
+  orders:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TARGET: ./examples/mock-service
+    image: kompass-mock:latest
+    environment:
+      SERVICE_NAME: orders
+      SERVICE_OWNER: checkout
+      SERVICE_VERSION: 1.4.2
+      SERVICE_DEPS: inventory,payments
+
+  inventory:
+    image: kompass-mock:latest
+    environment:
+      SERVICE_NAME: inventory
+      SERVICE_OWNER: warehouse
+      SERVICE_VERSION: 2.0.0
+    depends_on:
+      - orders
+
+  payments:
+    image: kompass-mock:latest
+    environment:
+      SERVICE_NAME: payments
+      SERVICE_OWNER: finance
+      SERVICE_VERSION: 3.1.0
+    depends_on:
+      - orders

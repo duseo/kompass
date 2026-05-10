@@ -1,0 +1,18 @@
+# Kompass configuration used by docker compose. Service hostnames match the
+# compose service names; the emulator host is injected via SPANNER_EMULATOR_HOST.
+server:
+  addr: ":8080"
+
+poll:
+  interval: 10s
+  timeout: 3s
+
+spanner:
+  project: kompass-dev
+  instance: kompass
+  database: catalog
+
+services:
+  - http://orders:8080
+  - http://inventory:8080
+  - http://payments:8080
